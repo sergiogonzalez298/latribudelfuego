@@ -1,0 +1,6 @@
+# Archivos del sistema de macOS
+.DS_Store
+
+# Caché de Python (se genera sola al ejecutar)
+__pycache__/
+*.pyc
