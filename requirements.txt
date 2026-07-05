@@ -1,0 +1,5 @@
+# Paquetes que necesita el proyecto "Evolución"
+# Instalar con:  pip install -r requirements.txt
+# (turtle no aparece aquí porque ya viene con Python)
+
+pgzero>=1.2.1

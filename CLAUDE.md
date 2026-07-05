@@ -25,7 +25,7 @@ Hay dos partes:
 ```
 latribudelfuego/              <- raíz del proyecto
 ├── CLAUDE.md                 <- este archivo
-├── curso_python/             <- las 8 lecciones (.py) que se abren en Thonny
+├── curso_python/             <- las 13 lecciones (.py) que se abren en Thonny
 │   ├── leccion_1_hola.py        (print)
 │   ├── leccion_2_cajas.py       (variables)
 │   ├── leccion_3_preguntas.py   (input)
@@ -33,13 +33,29 @@ latribudelfuego/              <- raíz del proyecto
 │   ├── leccion_5_repetir.py     (bucle for)
 │   ├── leccion_6_decisiones.py  (if)
 │   ├── leccion_7_ordenes.py     (funciones)
-│   └── leccion_8_juego.py       (Pygame Zero: primera pieza del juego)
-├── diseno/                   <- documentos de referencia (Word)
+│   ├── repaso_lecciones_1_a_7.py  (prueba de repaso: todo lo anterior junto)
+│   ├── leccion_8_juego.py       (Pygame Zero: primera pieza del juego)
+│   ├── leccion_9_varios_archivos.py  (arquitectura e import de archivos propios)
+│   ├── caja_de_herramientas.py  (archivo ayudante que importa la lección 9)
+│   ├── leccion_10_imagenes.py   (POR FASES: sprites PNG, Actor, blit, colliderect)
+│   ├── leccion_11_animacion.py  (POR FASES: animar andar, agacharse y el espejo)
+│   ├── leccion_12_peligro.py    (POR FASES: el león que persigue y roba frutas)
+│   ├── solucion_leccion_10.py   (soluciones de las lecciones por fases:
+│   ├── solucion_leccion_11.py    los niños las miran solo si se atascan)
+│   ├── solucion_leccion_12.py
+│   ├── leccion_13_sonidos.py    (teclado musical: crear y tocar sonidos)
+│   ├── fabrica_de_sonidos.py    (archivo ayudante que fabrica los WAV)
+│   ├── images/               <- sprites que usan las lecciones 10 a 12
+│   └── sounds/               <- sonidos de la lección 13 (intro.wav = voz narradora)
+├── diseno/                   <- documentos de referencia
 │   ├── Mini-curso_Python_para_ninos.docx
 │   ├── Juego_Evolucion_Guion_y_Diseno.docx   (el "guion" del juego)
-│   └── Chuleta_Imports_Python.docx
-└── juego/                    <- (futuro) aquí vivirá el juego completo
-    └── images/               <- (futuro) sprites en PNG
+│   ├── Chuleta_Imports_Python.docx
+│   └── arquitectura_del_juego.md  (cómo organizar los archivos del juego)
+└── juego/                    <- el juego completo, construido paso a paso
+    ├── juego.py              <- etapa 1 jugable: Australopithecus recoge frutas
+    ├── images/               <- sprites PNG (fondo, arbol, australopithecus, fruta...)
+    └── sounds/               <- efectos WAV (fruta = ñam, trabajo = fanfarria)
 ```
 
 ## Stack técnico
@@ -75,6 +91,10 @@ Cuando escribas o edites código en este proyecto:
    como si se lo contaras a los niños.
 6. **Conserva el estilo de las lecciones**: cabecera con el título de la lección y, al final,
    un bloque `# TU TURNO 🎮` con 2-3 retos para que los niños modifiquen el código.
+   Las lecciones de juego (10-12) son **POR FASES**: los niños escriben el código siguiendo
+   instrucciones numeradas (FASE 1, FASE 2...), cada una con su receta exacta y una PRUEBA
+   para comprobar en el Play. Cada lección por fases tiene su `solucion_leccion_N.py` al lado
+   (solo para desatascarse). Las lecciones nuevas de juego deben seguir este formato.
 7. Prefiere formas dibujadas (círculos, rectángulos) o sprites PNG simples. Sin arte complejo.
 
 ## El juego: diseño en una frase
