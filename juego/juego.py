@@ -7,6 +7,13 @@
 # Muévete con las FLECHAS y recoge frutas 🍎 para la tribu.
 # Cuando juntes 10 frutas... ¡trabajo completado!
 #
+# ¡CUIDADO! Un león 🦁 ronda por la sabana (lección 12).
+# Si te pilla, te roba una fruta. Pero tienes un truco:
+# los Australopithecus trepan MUY bien. Acércate a un
+# árbol, pulsa ESPACIO ¡y a las ramas! Ahí arriba el
+# león no te alcanza y se vuelve aburrido a su rincón.
+# Para bajar del árbol, pulsa la flecha de ABAJO.
+#
 # LOS DIBUJOS: están en la carpeta  images/  (son PNG).
 # Pygame Zero los carga por su nombre, sin el ".png":
 #   Actor("fruta")  busca  images/fruta.png
@@ -48,10 +55,32 @@ agachado = 0
 # (los dibujos espejo acaban en _izq en la carpeta images).
 lado = ""
 
+# ¿Está subido a un árbol?  0 = en el suelo, 1 = trepado.
+en_arbol = 0
+
+# --- Los árboles (antes eran solo dibujos, ahora son Actores) ---
+# Los convertimos en Actores para poder preguntar si el
+# jugador los está tocando con colliderect (lección 10).
+arbol1 = Actor("arbol")
+arbol1.topleft = (80, 110)      # topleft = su esquina de arriba-izquierda
+arbol2 = Actor("arbol")
+arbol2.topleft = (540, 90)
+arbol3 = Actor("arbol")
+arbol3.topleft = (300, 170)
+
 # --- La fruta, en un sitio al azar de la hierba ---
 fruta = Actor("fruta")
 fruta.x = random.randint(40, 760)
 fruta.y = random.randint(190, 460)
+
+# --- El león (¡el peligro de la lección 12!) ---
+leon = Actor("leon")
+RINCON_X = 750       # el rincón donde descansa el león
+RINCON_Y = 450
+leon.x = RINCON_X
+leon.y = RINCON_Y
+VELOCIDAD_LEON = 2   # más lento que tú (¡regla de oro!)
+contador_leon = 0    # para animar sus patas
 
 # --- El trabajo de esta etapa ---
 frutas = 0
@@ -62,11 +91,6 @@ META = 10            # frutas que hay que recoger para completar el trabajo
 #  ÓRDENES PARA DIBUJAR (funciones, como en la lección 7)
 # ==================================================
 
-def dibujar_arbol(x, y):
-    # Pinta una acacia con su esquina de arriba-izquierda en (x, y)
-    screen.blit("arbol", (x, y))
-
-
 def dibujar_marcador():
     # El HUD: lo que el jugador ve arriba a la izquierda
     screen.draw.text("Australopithecus", (10, 10), color="black", fontsize=36)
@@ -75,6 +99,8 @@ def dibujar_marcador():
     # La barra de progreso: se llena 20 puntitos por cada fruta
     screen.draw.rect(Rect((10, 105), (200, 20)), "black")
     screen.draw.filled_rect(Rect((10, 105), (frutas * 20, 20)), "green")
+    # La pista para escapar del león
+    screen.draw.text("¡Cuidado con el león! Trepa a un árbol con ESPACIO", (10, 130), color="darkred", fontsize=22)
 
 
 # ==================================================
@@ -83,13 +109,14 @@ def dibujar_marcador():
 
 def draw():
     screen.blit("fondo", (0, 0))     # la sabana entera, de un dibujo
-    dibujar_arbol(80, 110)
-    dibujar_arbol(540, 90)
-    dibujar_arbol(300, 170)
+    arbol1.draw()
+    arbol2.draw()
+    arbol3.draw()
 
     if frutas < META:
         fruta.draw()
-    jugador.draw()
+    leon.draw()
+    jugador.draw()       # el jugador el último: se ve encima del árbol
     dibujar_marcador()
 
     if frutas >= META:
@@ -99,7 +126,7 @@ def draw():
 
 
 def update():
-    global frutas, contador, agachado, lado
+    global frutas, contador, agachado, lado, en_arbol, contador_leon
 
     if agachado > 0:
         # Está agachado cogiendo la fruta: no se puede mover
@@ -107,59 +134,129 @@ def update():
         if agachado == 0:
             jugador.image = "australopithecus" + lado   # ¡se levanta!
     else:
-        # Mover con las flechas (y apuntar si está andando)
-        andando = 0
-        if keyboard.left:
-            jugador.x = jugador.x - VELOCIDAD
-            andando = 1
-            lado = "_izq"        # ahora mira a la izquierda
-        if keyboard.right:
-            jugador.x = jugador.x + VELOCIDAD
-            andando = 1
-            lado = ""            # ahora mira a la derecha
-        if keyboard.up:
-            jugador.y = jugador.y - VELOCIDAD
-            andando = 1
-        if keyboard.down:
-            jugador.y = jugador.y + VELOCIDAD
-            andando = 1
-
-        # La animación de andar: alternar los dos dibujos de pasos
-        # (la animación 1 de la lección 11)
-        if andando == 1:
-            contador = contador + 1
-            if contador == 20:
-                contador = 0
-            if contador < 10:
-                jugador.image = "australopithecus_paso1" + lado
-            else:
-                jugador.image = "australopithecus_paso2" + lado
-        else:
-            jugador.image = "australopithecus" + lado   # quieto = de pie
+        if en_arbol == 1:
+            # ------ SUBIDO AL ÁRBOL ------
+            # Aquí arriba estás a salvo: el león no trepa.
+            jugador.image = "australopithecus" + lado
             contador = 0
+            if keyboard.down:
+                en_arbol = 0                  # ¡abajo!
+                jugador.y = jugador.y + 80    # salta al suelo
+        else:
+            # ------ EN EL SUELO ------
+            # Mover con las flechas (y apuntar si está andando)
+            andando = 0
+            if keyboard.left:
+                jugador.x = jugador.x - VELOCIDAD
+                andando = 1
+                lado = "_izq"        # ahora mira a la izquierda
+            if keyboard.right:
+                jugador.x = jugador.x + VELOCIDAD
+                andando = 1
+                lado = ""            # ahora mira a la derecha
+            if keyboard.up:
+                jugador.y = jugador.y - VELOCIDAD
+                andando = 1
+            if keyboard.down:
+                jugador.y = jugador.y + VELOCIDAD
+                andando = 1
 
-    # Que no se escape de la sabana (los bordes de la ventana)
-    if jugador.x < 25:
-        jugador.x = 25
-    if jugador.x > 775:
-        jugador.x = 775
-    if jugador.y < 190:
-        jugador.y = 190       # más arriba está el cielo, ¡no volamos!
-    if jugador.y > 465:
-        jugador.y = 465
-
-    # ¿Ha tocado la fruta? (solo si el trabajo no está terminado)
-    if frutas < META:
-        if jugador.colliderect(fruta):       # ¿chocan los dos dibujos?
-            frutas = frutas + 1                    # ¡una fruta más!
-            jugador.image = "australopithecus_agachado" + lado
-            agachado = 25                          # se agacha a cogerla un momento
-            if frutas == META:
-                sounds.trabajo.play()              # ¡fanfarria de victoria!
+            # La animación de andar: alternar los dos dibujos de pasos
+            # (la animación 1 de la lección 11)
+            if andando == 1:
+                contador = contador + 1
+                if contador == 20:
+                    contador = 0
+                if contador < 10:
+                    jugador.image = "australopithecus_paso1" + lado
+                else:
+                    jugador.image = "australopithecus_paso2" + lado
             else:
-                sounds.fruta.play()                # ñam ñam
-            fruta.x = random.randint(40, 760)      # fruta nueva en otro sitio
-            fruta.y = random.randint(190, 460)
+                jugador.image = "australopithecus" + lado   # quieto = de pie
+                contador = 0
+
+            # ¿Quiere trepar? Hay que estar TOCANDO un árbol
+            # y pulsar ESPACIO (¡como un mono de verdad!)
+            if keyboard.space:
+                if jugador.colliderect(arbol1):
+                    en_arbol = 1
+                    jugador.x = arbol1.x          # se coloca en la copa
+                    jugador.y = arbol1.y - 40
+                if jugador.colliderect(arbol2):
+                    en_arbol = 1
+                    jugador.x = arbol2.x
+                    jugador.y = arbol2.y - 40
+                if jugador.colliderect(arbol3):
+                    en_arbol = 1
+                    jugador.x = arbol3.x
+                    jugador.y = arbol3.y - 40
+
+    # Que no se escape de la sabana (los bordes de la ventana).
+    # Solo si está en el suelo: en el árbol está más arriba y no pasa nada.
+    if en_arbol == 0:
+        if jugador.x < 25:
+            jugador.x = 25
+        if jugador.x > 775:
+            jugador.x = 775
+        if jugador.y < 190:
+            jugador.y = 190       # más arriba está el cielo, ¡no volamos!
+        if jugador.y > 465:
+            jugador.y = 465
+
+    # ¿Ha tocado la fruta? (solo en el suelo y si el trabajo no está terminado)
+    if frutas < META:
+        if en_arbol == 0:
+            if jugador.colliderect(fruta):       # ¿chocan los dos dibujos?
+                frutas = frutas + 1                    # ¡una fruta más!
+                jugador.image = "australopithecus_agachado" + lado
+                agachado = 25                          # se agacha a cogerla un momento
+                if frutas == META:
+                    sounds.trabajo.play()              # ¡fanfarria de victoria!
+                else:
+                    sounds.fruta.play()                # ñam ñam
+                fruta.x = random.randint(40, 760)      # fruta nueva en otro sitio
+                fruta.y = random.randint(190, 460)
+
+    # ------ EL LEÓN (la persecución de la lección 12) ------
+    # ¿A dónde quiere ir el león? Normalmente, ¡a por ti!
+    objetivo_x = jugador.x
+    objetivo_y = jugador.y
+    if en_arbol == 1:
+        # Estás en el árbol: se aburre y vuelve a su rincón
+        objetivo_x = RINCON_X
+        objetivo_y = RINCON_Y
+    if frutas >= META:
+        # Trabajo terminado: el león te deja en paz
+        objetivo_x = RINCON_X
+        objetivo_y = RINCON_Y
+
+    # Camina paso a paso hacia su objetivo
+    if leon.x < objetivo_x:
+        leon.x = leon.x + VELOCIDAD_LEON
+    if leon.x > objetivo_x:
+        leon.x = leon.x - VELOCIDAD_LEON
+    if leon.y < objetivo_y:
+        leon.y = leon.y + VELOCIDAD_LEON
+    if leon.y > objetivo_y:
+        leon.y = leon.y - VELOCIDAD_LEON
+
+    # Sus patas se alternan siempre (nunca se queda quieto del todo)
+    contador_leon = contador_leon + 1
+    if contador_leon == 20:
+        contador_leon = 0
+    if contador_leon < 10:
+        leon.image = "leon_paso1"
+    else:
+        leon.image = "leon_paso2"
+
+    # Si te pilla en el suelo... ¡te roba una fruta! 😱
+    if en_arbol == 0:
+        if frutas < META:
+            if leon.colliderect(jugador):
+                if frutas > 0:
+                    frutas = frutas - 1
+                leon.x = random.randint(600, 780)   # se va corriendo con ella
+                leon.y = random.randint(400, 480)
 
 
 # --- ¡IMPORTANTE! Esta línea enciende el juego. Déjala siempre al final. ---
@@ -169,18 +266,17 @@ pgzrun.go()
 # -----------------------------------------
 #  TU TURNO 🎮
 # -----------------------------------------
-# 1) Cambia VELOCIDAD a 7. ¿Se nota al correr?
-# 2) Cambia META a 5 para completar el trabajo antes.
-# 3) Planta más árboles: añade otro  dibujar_arbol(x, y)
-#    dentro de draw() con los números que quieras.
-# 4) Reto jefe: abre la carpeta  images/  y mira los dibujos.
-#    Si haces tu propio dibujo (por ejemplo con Paintbrush o
-#    piskelapp.com) y lo guardas ahí como  fruta.png,
-#    ¡el juego usará TU fruta!
-# 5) Reto jefazo: ¡graba tu propia voz diciendo "ÑAM"!
-#    (con la app Notas de Voz), guárdala en la carpeta
-#    sounds/ como  fruta.wav  y el juego sonará con TU voz.
-#
-#  PRÓXIMO PASO del juego: añadir los 3 trabajos de la
-#  etapa (mirar por encima de la hierba, recoger frutas
-#  y sacar termitas con un palito). ¡Poco a poco!
+# 1) Cambia VELOCIDAD_LEON a 3. ¿Da más miedo? ¿Y a 1?
+# 2) Haz que el león robe 2 frutas cada vez que te pilla.
+#    (Pista: busca  frutas = frutas - 1  y piensa...)
+# 3) Planta un cuarto árbol para tener más escondites:
+#    copia las 2 líneas de arbol3, cámbialas por arbol4,
+#    dale otro topleft, dibújalo en draw()... ¡y no te
+#    olvides de dejarle trepar en update()!
+# 4) Reto jefe: dale VOZ al león. Con la fábrica de sonidos
+#    de la lección 13 crea un rugido, guárdalo en sounds/
+#    como  rugido.wav  y toca  sounds.rugido.play()
+#    justo cuando el león te pilla.
+# 5) Reto jefazo: abre la carpeta  images/  y haz tu propio
+#    dibujo (con Paintbrush o piskelapp.com). Si lo guardas
+#    como  fruta.png,  ¡el juego usará TU fruta!
