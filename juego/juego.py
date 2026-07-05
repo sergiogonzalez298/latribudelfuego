@@ -14,6 +14,11 @@
 # león no te alcanza y se vuelve aburrido a su rincón.
 # Para bajar del árbol, pulsa la flecha de ABAJO.
 #
+# Y si el león te pilla en el suelo... ¡PELEA! Todo se
+# tapa con una nube de polvo con puños, garras y estrellas,
+# como en los dibujos animados. Cuando el polvo se despeja,
+# el león escapa corriendo con tu fruta.
+#
 # LOS DIBUJOS: están en la carpeta  images/  (son PNG).
 # Pygame Zero los carga por su nombre, sin el ".png":
 #   Actor("fruta")  busca  images/fruta.png
@@ -79,8 +84,15 @@ RINCON_X = 750       # el rincón donde descansa el león
 RINCON_Y = 450
 leon.x = RINCON_X
 leon.y = RINCON_Y
-VELOCIDAD_LEON = 2   # más lento que tú (¡regla de oro!)
+VELOCIDAD_LEON = 1   # más lento que tú (¡regla de oro!)
 contador_leon = 0    # para animar sus patas
+
+# --- La nube de pelea (¡como en los dibujos animados!) ---
+# Mientras dura la pelea no se ve ni al mono ni al león:
+# solo la nube, que cambia de dibujo muy deprisa y tiembla.
+nube = Actor("pelea1")
+pelea = 0            # fotos que le quedan a la pelea (0 = no hay pelea)
+contador_nube = 0    # para alternar los dos dibujos de la nube
 
 # --- El trabajo de esta etapa ---
 frutas = 0
@@ -115,8 +127,12 @@ def draw():
 
     if frutas < META:
         fruta.draw()
-    leon.draw()
-    jugador.draw()       # el jugador el último: se ve encima del árbol
+
+    if pelea > 0:
+        nube.draw()      # ¡la nube de pelea lo tapa todo!
+    else:
+        leon.draw()
+        jugador.draw()   # el jugador el último: se ve encima del árbol
     dibujar_marcador()
 
     if frutas >= META:
@@ -126,7 +142,47 @@ def draw():
 
 
 def update():
-    global frutas, contador, agachado, lado, en_arbol, contador_leon
+    # El corazón del juego late 60 veces por segundo.
+    # Si hay una pelea, solo movemos la nube de pelea.
+    # Si no, el juego funciona normal (¡funciones, lección 7!).
+    if pelea > 0:
+        actualizar_pelea()
+    else:
+        actualizar_juego()
+
+
+def actualizar_pelea():
+    global pelea, contador_nube, frutas, agachado
+
+    pelea = pelea - 1
+
+    # La nube tiembla como un flan (¡se están zurrando ahí dentro!)
+    nube.x = nube.x + random.randint(-3, 3)
+    nube.y = nube.y + random.randint(-2, 2)
+
+    # Y cambia de dibujo muy deprisa: 4 fotos de cada uno
+    # (como la animación de andar, pero mucho más rápida)
+    contador_nube = contador_nube + 1
+    if contador_nube == 8:
+        contador_nube = 0
+    if contador_nube < 4:
+        nube.image = "pelea1"
+    else:
+        nube.image = "pelea2"
+
+    if pelea == 0:
+        # Se despeja el polvo... ¡el león escapa con tu fruta!
+        if frutas > 0:
+            frutas = frutas - 1
+        leon.x = random.randint(600, 780)
+        leon.y = random.randint(400, 480)
+        # Y tú te quedas un momento en el suelo, mareado
+        jugador.image = "australopithecus_agachado" + lado
+        agachado = 25
+
+
+def actualizar_juego():
+    global frutas, contador, agachado, lado, en_arbol, contador_leon, pelea
 
     if agachado > 0:
         # Está agachado cogiendo la fruta: no se puede mover
@@ -249,14 +305,14 @@ def update():
     else:
         leon.image = "leon_paso2"
 
-    # Si te pilla en el suelo... ¡te roba una fruta! 😱
+    # Si te pilla en el suelo... ¡PELEA de dibujos animados! 😱
     if en_arbol == 0:
         if frutas < META:
             if leon.colliderect(jugador):
-                if frutas > 0:
-                    frutas = frutas - 1
-                leon.x = random.randint(600, 780)   # se va corriendo con ella
-                leon.y = random.randint(400, 480)
+                sounds.leon.play()   # ¡rugido del león!
+                pelea = 60           # la nube dura 1 segundo (60 fotos)
+                nube.x = jugador.x   # la nube aparece justo donde estás
+                nube.y = jugador.y
 
 
 # --- ¡IMPORTANTE! Esta línea enciende el juego. Déjala siempre al final. ---
@@ -273,10 +329,9 @@ pgzrun.go()
 #    copia las 2 líneas de arbol3, cámbialas por arbol4,
 #    dale otro topleft, dibújalo en draw()... ¡y no te
 #    olvides de dejarle trepar en update()!
-# 4) Reto jefe: dale VOZ al león. Con la fábrica de sonidos
-#    de la lección 13 crea un rugido, guárdalo en sounds/
-#    como  rugido.wav  y toca  sounds.rugido.play()
-#    justo cuando el león te pilla.
+# 4) ¿Peleas más largas? Busca  pelea = 60  y prueba 120.
+#    ¿Y si haces que la nube tiemble más fuerte? (Pista:
+#    los números de random.randint en actualizar_pelea.)
 # 5) Reto jefazo: abre la carpeta  images/  y haz tu propio
 #    dibujo (con Paintbrush o piskelapp.com). Si lo guardas
 #    como  fruta.png,  ¡el juego usará TU fruta!
